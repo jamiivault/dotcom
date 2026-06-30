@@ -1,0 +1,48 @@
+name: Update Development Journey
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  update-dev-journey:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Update development_journey.md
+        run: |
+          DATE=$(date '+%Y-%m-%d %H:%M:%S UTC')
+          COMMIT_HASH=$(git log -1 --format="%h")
+          COMMIT_MSG=$(git log -1 --format="%s")
+          AUTHOR=$(git log -1 --format="%an")
+          CHANGED_FILES=$(git show --name-only --format="" HEAD | grep -v "^$" | sed 's/^/- /')
+
+          FILE="development_journey.md"
+
+          if [ ! -f "$FILE" ]; then
+            printf "# Development Journey\n\nA log of changes pushed to main.\n" > "$FILE"
+          fi
+
+          {
+            printf "\n---\n\n"
+            printf "## Push on %s\n\n" "$DATE"
+            printf "**Author:** %s  \n" "$AUTHOR"
+            printf "**Commit:** \`%s\` - %s\n\n" "$COMMIT_HASH" "$COMMIT_MSG"
+            printf "**Files modified:**\n%s\n" "$CHANGED_FILES"
+          } >> "$FILE"
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add development_journey.md
+          git diff --staged --quiet || git commit -m "docs: update development journey [skip ci]"
+          git push
